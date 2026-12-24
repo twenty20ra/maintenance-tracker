@@ -180,14 +180,6 @@
             每日循環時段（支援跨日，例如 23:20 - 00:00）；開關往右為維護中、往左為結束維護
           </p>
         </div>
-
-        <button
-          id="openFixedModalBtn"
-          type="button"
-          class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition shrink-0"
-        >
-          ＋ 新增固定維護
-        </button>
       </div>
 
       <div class="overflow-x-auto">
@@ -210,6 +202,16 @@
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <div class="text-right pt-1">
+        <button
+          id="openFixedModalBtn"
+          type="button"
+          class="px-6 py-2 bg-slate-900 hover:bg-slate-700 text-white rounded-lg font-medium transition"
+        >
+          ＋ 新增固定維護
+        </button>
       </div>
     </section>
 
@@ -338,7 +340,7 @@
           <button id="cancelFixedModalBtn" type="button" class="px-4 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">
             取消
           </button>
-          <button id="saveFixedBtn" type="submit" class="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium">
+          <button id="saveFixedBtn" type="submit" class="px-5 py-2 rounded-lg bg-slate-900 hover:bg-slate-700 text-white font-medium">
             儲存
           </button>
         </div>
@@ -604,7 +606,7 @@
     function renderFixedList() {
       const tbody = $("fixedListBody");
       if (fixedRecords.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">尚未設定固定維護，點擊上方「＋ 新增固定維護」。</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">尚未設定固定維護，點擊下方「＋ 新增固定維護」。</td></tr>`;
         return;
       }
 
@@ -829,7 +831,6 @@
         audioContext = audioContext || new Ctx();
         if (audioContext.state === "suspended") audioContext.resume();
         const now = audioContext.currentTime;
-        // 音量再降低約 30%（0.12 -> 0.084）
         const notes = [523.25, 659.25, 587.33, 698.46, 659.25];
         notes.forEach((frequency, index) => {
           const offset = index * 0.27;
