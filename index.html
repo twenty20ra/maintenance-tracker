@@ -14,6 +14,45 @@
     input, select, button {
       font-size: 14px;
     }
+    /* iPhone 圓點開關 */
+    .ios-switch {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+    .ios-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .ios-slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #cbd5e1;
+      transition: 0.25s;
+      border-radius: 9999px;
+    }
+    .ios-slider::before {
+      position: absolute;
+      content: "";
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #ffffff;
+      transition: 0.25s;
+      border-radius: 9999px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+    }
+    .ios-switch input:checked + .ios-slider {
+      background-color: #f59e0b;
+    }
+    .ios-switch input:checked + .ios-slider::before {
+      transform: translateX(22px);
+    }
   </style>
 </head>
 
@@ -130,6 +169,50 @@
       </form>
     </section>
 
+    <!-- 固定維護區塊（位於維護計畫總覽上方） -->
+    <section class="bg-white p-6 rounded-xl shadow-md space-y-4">
+      <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+        <div>
+          <h2 class="text-lg font-semibold text-slate-800">
+            🔁 固定維護
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            每日循環時段（支援跨日，例如 23:20 - 00:00）；開關往右為維護中、往左為結束維護
+          </p>
+        </div>
+
+        <button
+          id="openFixedModalBtn"
+          type="button"
+          class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition shrink-0"
+        >
+          ＋ 新增固定維護
+        </button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[760px]">
+          <thead>
+            <tr class="border-b text-xs font-semibold text-slate-500 bg-slate-50">
+              <th class="py-3 px-4">項目</th>
+              <th class="py-3 px-4">開始時間</th>
+              <th class="py-3 px-4">結束時間</th>
+              <th class="py-3 px-4">現在狀態</th>
+              <th class="py-3 px-4 text-center">維護開關</th>
+              <th class="py-3 px-4 text-center">操作</th>
+            </tr>
+          </thead>
+          <tbody id="fixedListBody" class="divide-y divide-slate-100 text-sm">
+            <tr>
+              <td colspan="6" class="text-center py-6 text-slate-400">
+                資料載入中...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
     <!-- 維護計畫總覽 -->
     <section class="bg-white p-6 rounded-xl shadow-md space-y-4">
       <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
@@ -198,6 +281,71 @@
 
   </div>
 
+  <!-- 新增固定維護彈窗 -->
+  <div id="fixedModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="fixedModalTitle">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="fixedModalTitle" class="text-lg font-semibold text-slate-900">
+          ＋ 新增固定維護
+        </h3>
+        <button id="closeFixedModalBtn" type="button" class="text-slate-400 hover:text-slate-700 px-2 py-1 rounded" aria-label="關閉視窗">
+          ✕
+        </button>
+      </div>
+
+      <form id="fixedForm" class="space-y-4">
+        <div>
+          <label for="fixedTitle" class="block text-sm text-slate-600 mb-1">維護項目</label>
+          <input
+            type="text"
+            id="fixedTitle"
+            required
+            maxlength="100"
+            placeholder="例如：RSG電子每日結算"
+            class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+          >
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="fixedStart" class="block text-sm text-slate-600 mb-1">開始時間</label>
+            <input
+              type="text"
+              id="fixedStart"
+              required
+              maxlength="5"
+              autocomplete="off"
+              placeholder="23:20 或 2320"
+              class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+            >
+          </div>
+          <div>
+            <label for="fixedEnd" class="block text-sm text-slate-600 mb-1">結束時間</label>
+            <input
+              type="text"
+              id="fixedEnd"
+              required
+              maxlength="5"
+              autocomplete="off"
+              placeholder="00:00 或 0000"
+              class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+            >
+          </div>
+        </div>
+        <p class="text-xs text-slate-400 -mt-2">不用填日期，使用 24 小時制（如 23:20、00:00）。</p>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancelFixedModalBtn" type="button" class="px-4 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">
+            取消
+          </button>
+          <button id="saveFixedBtn" type="submit" class="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium">
+            儲存
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- 頁面內通知區 -->
   <div id="noticeArea" class="fixed top-4 right-4 z-50 space-y-2 w-[min(92vw,380px)]" aria-live="polite"></div>
 
@@ -219,8 +367,10 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     const maintenanceRef = collection(db, "maintenances");
+    const fixedMaintenanceRef = collection(db, "dailyMaintenances");
 
     let records = [];
+    let fixedRecords = [];
     let audioContext = null;
     const notifiedKeys = new Set();
     const $ = (id) => document.getElementById(id);
@@ -230,9 +380,16 @@
       event.target.value = event.target.value.replace(/\D/g, "").slice(0, 10);
     });
 
+    function toLocalIsoMinute(date = new Date()) {
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}T${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+    }
+
+    function getLocalDateKey(date = new Date()) {
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    }
+
     function parseCompactDateTime(value) {
       const input = String(value ?? "").trim();
-      // 如果輸入是「待定」，回傳一個特殊標記字串
       if (input === "待定") return "PENDING";
 
       if (!/^\d{10}$/.test(input)) return "";
@@ -259,6 +416,53 @@
       return String(value).replace("T", " ").slice(0, 16);
     }
 
+    // 解析固定維護時間（支援 HH:mm 或 HHmm）
+    function parseDailyTime(value) {
+      const raw = String(value ?? "").trim();
+      let hh;
+      let mm;
+
+      if (/^\d{2}:\d{2}$/.test(raw)) {
+        [hh, mm] = raw.split(":").map(Number);
+      } else if (/^\d{4}$/.test(raw)) {
+        hh = Number(raw.slice(0, 2));
+        mm = Number(raw.slice(2, 4));
+      } else {
+        return "";
+      }
+
+      if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return "";
+      return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+    }
+
+    function toMinutes(hhmm) {
+      const [h, m] = String(hhmm).split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    // 判斷固定維護目前是否處於維護中（支援跨日，如 23:20 - 00:00）
+    function isFixedInWindow(item, now = new Date()) {
+      const startMin = toMinutes(item.startTime);
+      const endMin = toMinutes(item.endTime);
+      const curMin = now.getHours() * 60 + now.getMinutes();
+
+      if (startMin === endMin) return false;
+      if (startMin < endMin) {
+        return curMin >= startMin && curMin < endMin;
+      }
+      return curMin >= startMin || curMin < endMin;
+    }
+
+    // 取得固定維護的顯示狀態：優先使用手動開關，若未手動覆蓋則依時段判斷
+    function getFixedMaintenanceState(item, now = new Date()) {
+      const todayKey = getLocalDateKey(now);
+      if (item.manualOverrideDate === todayKey && typeof item.isMaintaining === "boolean") {
+        return item.isMaintaining;
+      }
+      return isFixedInWindow(item, now);
+    }
+
+    // 單次維護監聽
     onSnapshot(maintenanceRef, (snapshot) => {
       records = [];
       snapshot.forEach((docSnap) => {
@@ -275,6 +479,72 @@
     }, (error) => {
       console.error("Firebase 讀取錯誤：", error);
       $("listBody").innerHTML = `<tr><td colspan="6" class="text-center py-6 text-red-500">連線失敗，請檢查資料庫規則與網路。</td></tr>`;
+    });
+
+    // 固定維護監聽
+    onSnapshot(fixedMaintenanceRef, (snapshot) => {
+      fixedRecords = [];
+      snapshot.forEach((docSnap) => {
+        fixedRecords.push({ id: docSnap.id, ...docSnap.data() });
+      });
+      fixedRecords.sort((a, b) => toMinutes(a.startTime || "00:00") - toMinutes(b.startTime || "00:00"));
+      renderFixedList();
+      checkMaintenanceAlerts();
+    }, (error) => {
+      console.error("固定維護讀取錯誤：", error);
+      $("fixedListBody").innerHTML = `<tr><td colspan="6" class="text-center py-6 text-red-500">固定維護連線失敗，請檢查資料庫規則與網路。</td></tr>`;
+    });
+
+    // 彈窗控制
+    function openFixedModal() {
+      $("fixedForm").reset();
+      $("fixedModal").classList.remove("hidden");
+      $("fixedTitle").focus();
+    }
+    function closeFixedModal() {
+      $("fixedModal").classList.add("hidden");
+    }
+    $("openFixedModalBtn").addEventListener("click", openFixedModal);
+    $("closeFixedModalBtn").addEventListener("click", closeFixedModal);
+    $("cancelFixedModalBtn").addEventListener("click", closeFixedModal);
+    $("fixedModal").addEventListener("click", (event) => {
+      if (event.target === $("fixedModal")) closeFixedModal();
+    });
+
+    // 新增固定維護
+    $("fixedForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const saveBtn = $("saveFixedBtn");
+      if (saveBtn.disabled) return;
+
+      const title = $("fixedTitle").value.trim();
+      const startTime = parseDailyTime($("fixedStart").value);
+      const endTime = parseDailyTime($("fixedEnd").value);
+
+      if (!title || !startTime || !endTime) {
+        alert("請填寫維護項目，且開始/結束時間需為 24 小時制（如 23:20 或 2320）。");
+        return;
+      }
+
+      saveBtn.disabled = true;
+      saveBtn.textContent = "儲存中...";
+
+      try {
+        await addDoc(fixedMaintenanceRef, {
+          title,
+          startTime,
+          endTime,
+          isMaintaining: false,
+          manualOverrideDate: "",
+          createdAt: serverTimestamp()
+        });
+        closeFixedModal();
+      } catch (error) {
+        alert("新增固定維護失敗：" + error.message);
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "儲存";
+      }
     });
 
     $("maintenanceForm").addEventListener("submit", async (event) => {
@@ -330,6 +600,72 @@
     function escapeHTML(str) {
       return String(str ?? "").replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
+
+    function renderFixedList() {
+      const tbody = $("fixedListBody");
+      if (fixedRecords.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">尚未設定固定維護，點擊上方「＋ 新增固定維護」。</td></tr>`;
+        return;
+      }
+
+      const now = new Date();
+      tbody.innerHTML = fixedRecords.map((item) => {
+        const maintaining = getFixedMaintenanceState(item, now);
+        const badge = maintaining
+          ? `<span class="px-2.5 py-1 text-xs rounded-full bg-amber-100 text-amber-800 font-semibold">維護中</span>`
+          : `<span class="px-2.5 py-1 text-xs rounded-full bg-emerald-100 text-emerald-800 font-medium">正常</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3 px-4 font-medium text-slate-900">${escapeHTML(item.title)}</td>
+            <td class="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">每天 ${escapeHTML(item.startTime)}</td>
+            <td class="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">每天 ${escapeHTML(item.endTime)}</td>
+            <td class="py-3 px-4 whitespace-nowrap">${badge}</td>
+            <td class="py-3 px-4 text-center">
+              <div class="inline-flex items-center gap-2">
+                <label class="ios-switch" title="${maintaining ? "維護中（點一下切回結束維護）" : "正常（點一下切為維護中）"}">
+                  <input
+                    type="checkbox"
+                    ${maintaining ? "checked" : ""}
+                    onchange="toggleFixedMaintenance('${escapeHTML(item.id)}', this.checked)"
+                  >
+                  <span class="ios-slider"></span>
+                </label>
+                <span class="text-xs text-slate-500 w-16 text-left">${maintaining ? "維護中" : "結束維護"}</span>
+              </div>
+            </td>
+            <td class="py-3 px-4 text-center">
+              <button type="button" onclick="deleteFixedRecord('${escapeHTML(item.id)}')" class="text-xs text-red-500 hover:text-red-700 underline">
+                刪除
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    window.toggleFixedMaintenance = async (id, isMaintaining) => {
+      const todayKey = getLocalDateKey(new Date());
+      try {
+        await updateDoc(doc(db, "dailyMaintenances", id), {
+          isMaintaining: Boolean(isMaintaining),
+          manualOverrideDate: todayKey
+        });
+      } catch (error) {
+        alert("切換固定維護狀態失敗：" + error.message);
+        renderFixedList();
+      }
+    };
+
+    window.deleteFixedRecord = async (id) => {
+      if (confirm("確定要刪除這筆固定維護嗎？")) {
+        try {
+          await deleteDoc(doc(db, "dailyMaintenances", id));
+        } catch (error) {
+          alert("刪除失敗：" + error.message);
+        }
+      }
+    };
 
     function renderRecordRows(items, now) {
       if (items.length === 0) return `<tr><td colspan="6" class="text-center py-6 text-slate-400">目前沒有紀錄。</td></tr>`;
@@ -404,11 +740,6 @@
       icon.textContent = isOpening ? "▲ 點擊收起" : "▼ 點擊查看";
     };
 
-    function toLocalCompactDateTime(date) {
-      const pad = (n) => String(n).padStart(2, "0");
-      return `${String(date.getFullYear()).slice(-2)}${pad(date.getMonth() + 1)}${pad(date.getDate())}${pad(date.getHours())}${pad(date.getMinutes())}`;
-    }
-
     window.toggleStatus = async (id, field, value) => {
       const name = prompt("請輸入您的姓名以確認操作：");
       if (!name || !name.trim()) { renderList(); return; }
@@ -420,12 +751,14 @@
           const item = records.find((record) => record.id === id);
           const now = new Date();
 
-          // 只有在預計結束時間之前確認開啟，才把結束時間提前更新為現在。
-          // 到達或超過預計結束時間才確認開啟時，保留原本的結束時間。
-          if (item && item.endTime && item.endTime !== "PENDING") {
+          // 待定：打勾開啟一律寫入當下時間
+          if (item && item.endTime === "PENDING") {
+            updateData.endTime = toLocalIsoMinute(now);
+          } else if (item && item.endTime) {
+            // 有具體結束時間：只有提早開啟才覆蓋，晚於或等於結束時間則保留原時間
             const plannedEnd = new Date(item.endTime);
             if (Number.isFinite(plannedEnd.getTime()) && now < plannedEnd) {
-              updateData.endTime = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}T${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+              updateData.endTime = toLocalIsoMinute(now);
             }
           }
         }
@@ -443,7 +776,7 @@
       if (!item) return;
       const input = prompt("請輸入新的結束時間（10 碼 YYMMDDHHmm，或輸入「待定」）：");
       if (input === null) return;
-      
+
       let newEndTime;
       if (input.trim() === "待定") {
         newEndTime = "PENDING";
@@ -496,7 +829,7 @@
         audioContext = audioContext || new Ctx();
         if (audioContext.state === "suspended") audioContext.resume();
         const now = audioContext.currentTime;
-        // 改成較柔和的低音高、低音量提示，減少尖銳感。
+        // 音量再降低約 30%（0.12 -> 0.084）
         const notes = [523.25, 659.25, 587.33, 698.46, 659.25];
         notes.forEach((frequency, index) => {
           const offset = index * 0.27;
@@ -505,8 +838,8 @@
           oscillator.type = "sine";
           oscillator.frequency.value = frequency;
           gain.gain.setValueAtTime(0.0001, now + offset);
-          gain.gain.exponentialRampToValueAtTime(0.12, now + offset + 0.04);
-          gain.gain.setValueAtTime(0.07, now + offset + 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.084, now + offset + 0.04);
+          gain.gain.setValueAtTime(0.049, now + offset + 0.14);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.25);
           oscillator.connect(gain);
           gain.connect(audioContext.destination);
@@ -530,24 +863,42 @@
     }
 
     function checkMaintenanceAlerts() {
-      const now = Date.now();
+      const nowDate = new Date();
+      const now = nowDate.getTime();
+      const todayKey = getLocalDateKey(nowDate);
+
       for (const item of records) {
         if (!item.startTime || !item.endTime) continue;
         const start = new Date(item.startTime).getTime();
         if (!Number.isFinite(start)) continue;
         const name = item.vendorName || "未命名維護";
-        
-        // 維護開始前 5 分鐘提醒
+
         if (now >= start - 5 * 60 * 1000 && now < start && !item.isClosed) {
           sendMaintenanceAlert(`${item.id}-prestart`, `⏰ 維護即將開始：${name}`, `預計開始時間：${formatDateTime(item.startTime)}（5 分鐘後開始）`);
         }
 
-        // 若結束時間為待定，則不發送結束提醒
         if (item.endTime !== "PENDING") {
           const end = new Date(item.endTime).getTime();
           if (Number.isFinite(end) && now >= end && !item.isOpened) {
             sendMaintenanceAlert(`${item.id}-end-${item.endTime}`, `🔔 請確認維護已結束：${name}`, `預計結束時間已到：${formatDateTime(item.endTime)}。請確認遊戲是否已開啟。`);
           }
+        }
+      }
+
+      // 固定維護提醒（依當日日期防重複）
+      const curMin = nowDate.getHours() * 60 + nowDate.getMinutes();
+      for (const item of fixedRecords) {
+        if (!item.startTime || !item.endTime) continue;
+        const startMin = toMinutes(item.startTime);
+        const endMin = toMinutes(item.endTime);
+        const preStartMin = (startMin - 5 + 1440) % 1440;
+        const title = item.title || "未命名固定維護";
+
+        if (curMin === preStartMin) {
+          sendMaintenanceAlert(`fixed-${item.id}-${todayKey}-prestart`, `⏰ 固定維護即將開始：${title}`, `預計開始時間：每天 ${item.startTime}（5 分鐘後開始）`);
+        }
+        if (curMin === endMin) {
+          sendMaintenanceAlert(`fixed-${item.id}-${todayKey}-end`, `🔔 固定維護時間到：${title}`, `預計結束時間：每天 ${item.endTime}，請確認是否已恢復正常。`);
         }
       }
     }
@@ -572,7 +923,10 @@
       }
     };
     $("enableAudioBtn").addEventListener("click", window.enableAudio);
-    setInterval(checkMaintenanceAlerts, 15000);
+    setInterval(() => {
+      renderFixedList();
+      checkMaintenanceAlerts();
+    }, 15000);
   </script>
 </body>
 </html>
