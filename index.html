@@ -177,7 +177,7 @@
             🔁 固定維護
           </h2>
           <p class="text-xs text-slate-400 mt-0.5">
-            每日循環時段（支援跨日，例如 23:20 - 00:00）；開關往右為維護中、往左為結束維護
+            每日循環時段（支援跨日，例如 23:20 - 00:00）；手動開關往右為維護中、往左為結束維護
           </p>
         </div>
       </div>
@@ -442,26 +442,9 @@
       return h * 60 + m;
     }
 
-    // 判斷固定維護目前是否處於維護中（支援跨日，如 23:20 - 00:00）
-    function isFixedInWindow(item, now = new Date()) {
-      const startMin = toMinutes(item.startTime);
-      const endMin = toMinutes(item.endTime);
-      const curMin = now.getHours() * 60 + now.getMinutes();
-
-      if (startMin === endMin) return false;
-      if (startMin < endMin) {
-        return curMin >= startMin && curMin < endMin;
-      }
-      return curMin >= startMin || curMin < endMin;
-    }
-
-    // 取得固定維護的顯示狀態：優先使用手動開關，若未手動覆蓋則依時段判斷
-    function getFixedMaintenanceState(item, now = new Date()) {
-      const todayKey = getLocalDateKey(now);
-      if (item.manualOverrideDate === todayKey && typeof item.isMaintaining === "boolean") {
-        return item.isMaintaining;
-      }
-      return isFixedInWindow(item, now);
+    // 固定維護狀態完全依賴手動開關，不隨時間自動切換
+    function getFixedMaintenanceState(item) {
+      return Boolean(item.isMaintaining);
     }
 
     // 單次維護監聽
@@ -537,7 +520,6 @@
           startTime,
           endTime,
           isMaintaining: false,
-          manualOverrideDate: "",
           createdAt: serverTimestamp()
         });
         closeFixedModal();
@@ -606,13 +588,12 @@
     function renderFixedList() {
       const tbody = $("fixedListBody");
       if (fixedRecords.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">尚未設定固定維護，點擊下方「＋ 新增固定維護」。</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">尚未設定固定維護，點擊下方「新增固定維護」。</td></tr>`;
         return;
       }
 
-      const now = new Date();
       tbody.innerHTML = fixedRecords.map((item) => {
-        const maintaining = getFixedMaintenanceState(item, now);
+        const maintaining = getFixedMaintenanceState(item);
         const badge = maintaining
           ? `<span class="px-2.5 py-1 text-xs rounded-full bg-amber-100 text-amber-800 font-semibold">維護中</span>`
           : `<span class="px-2.5 py-1 text-xs rounded-full bg-emerald-100 text-emerald-800 font-medium">正常</span>`;
@@ -647,11 +628,9 @@
     }
 
     window.toggleFixedMaintenance = async (id, isMaintaining) => {
-      const todayKey = getLocalDateKey(new Date());
       try {
         await updateDoc(doc(db, "dailyMaintenances", id), {
-          isMaintaining: Boolean(isMaintaining),
-          manualOverrideDate: todayKey
+          isMaintaining: Boolean(isMaintaining)
         });
       } catch (error) {
         alert("切換固定維護狀態失敗：" + error.message);
@@ -886,7 +865,7 @@
         }
       }
 
-      // 固定維護提醒（依當日日期防重複）
+      // 固定維護提醒（依當日日期防重複，不自動修改開關）
       const curMin = nowDate.getHours() * 60 + nowDate.getMinutes();
       for (const item of fixedRecords) {
         if (!item.startTime || !item.endTime) continue;
@@ -895,11 +874,11 @@
         const preStartMin = (startMin - 5 + 1440) % 1440;
         const title = item.title || "未命名固定維護";
 
-        if (curMin === preStartMin) {
-          sendMaintenanceAlert(`fixed-${item.id}-${todayKey}-prestart`, `⏰ 固定維護即將開始：${title}`, `預計開始時間：每天 ${item.startTime}（5 分鐘後開始）`);
+        if (curMin === preStartMin && !item.isMaintaining) {
+          sendMaintenanceAlert(`fixed-${item.id}-${todayKey}-prestart`, `⏰ 固定維護即將開始：${title}`, `預計開始時間：每天 ${item.startTime}（5 分鐘後開始），請準備切換開關。`);
         }
-        if (curMin === endMin) {
-          sendMaintenanceAlert(`fixed-${item.id}-${todayKey}-end`, `🔔 固定維護時間到：${title}`, `預計結束時間：每天 ${item.endTime}，請確認是否已恢復正常。`);
+        if (curMin === endMin && item.isMaintaining) {
+          sendMaintenanceAlert(`fixed-${item.id}-${todayKey}-end`, `🔔 固定維護時間到：${title}`, `預計結束時間：每天 ${item.endTime}，請確認是否已恢復正常並關閉開關。`);
         }
       }
     }
@@ -925,7 +904,7 @@
     };
     $("enableAudioBtn").addEventListener("click", window.enableAudio);
     setInterval(() => {
-      renderFixedList();
+      renderList();
       checkMaintenanceAlerts();
     }, 15000);
   </script>
